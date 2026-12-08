@@ -6,7 +6,7 @@
 /*   By: ssaavedr <ssaavedr@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/17 12:51:29 by ssaavedr          #+#    #+#             */
-/*   Updated: 2026/11/25 14:11:41 by ssaavedr         ###   ########.fr       */
+/*   Updated: 2026/12/08 13:04:37 by ssaavedr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,32 +37,32 @@ static char	*read_to_stash(int fd, char *stash)
 
 static char	*extract_line(char *stash)
 {
-	size_t	i;
+	size_t	line_len;
 
 	if (!stash || !stash[0])
 		return (NULL);
-	i = 0;
-	while (stash[i] != '\0' && stash[i] != '\n')
-		i++;
-	if (stash[i] == '\n')
-		i++;
-	return (ft_substr(stash, 0, i));
+	line_len = 0;
+	while (stash[line_len] != '\0' && stash[line_len] != '\n')
+		line_len++;
+	if (stash[line_len] == '\n')
+		line_len++;
+	return (ft_substr(stash, 0, line_len));
 }
 
 static char	*update_stash(char *stash)
 {
 	char	*new_stash;
-	size_t	i;
+	size_t	nl_idx;
 
-	i = 0;
-	while (stash[i] != '\0' && stash[i] != '\n')
-		i++;
-	if (stash[i] == '\0')
+	nl_idx = 0;
+	while (stash[nl_idx] != '\0' && stash[nl_idx] != '\n')
+		nl_idx++;
+	if (stash[nl_idx] == '\0')
 	{
 		free(stash);
 		return (NULL);
 	}
-	new_stash = ft_substr(stash, i + 1, ft_strlen(stash));
+	new_stash = ft_substr(stash, nl_idx + 1, ft_strlen(stash));
 	free(stash);
 	return (new_stash);
 }

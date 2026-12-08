@@ -6,7 +6,7 @@
 /*   By: ssaavedr <ssaavedr@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/17 12:51:50 by ssaavedr          #+#    #+#             */
-/*   Updated: 2026/11/24 09:28:14 by ssaavedr         ###   ########.fr       */
+/*   Updated: 2026/12/08 13:06:10 by ssaavedr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@ size_t	ft_strlen(const char *str)
 	return (len);
 }
 
-char	*ft_strchr(const char *str, int target_char)
+char	*ft_strchr(const char *str, int c)
 {
 	size_t	i;
 
@@ -33,11 +33,11 @@ char	*ft_strchr(const char *str, int target_char)
 	i = 0;
 	while (str[i] != '\0')
 	{
-		if (str[i] == (char)target_char)
+		if (str[i] == (char)c)
 			return ((char *)&str[i]);
 		i++;
 	}
-	if ((char)target_char == '\0')
+	if ((char)c == '\0')
 		return ((char *)&str[i]);
 	return (NULL);
 }
@@ -45,8 +45,8 @@ char	*ft_strchr(const char *str, int target_char)
 char	*ft_strjoin(char *stash, char *buffer)
 {
 	char	*joined;
-	size_t	i;
-	size_t	j;
+	size_t	dst_i;
+	size_t	src_i;
 
 	if (!stash)
 	{
@@ -60,14 +60,14 @@ char	*ft_strjoin(char *stash, char *buffer)
 	joined = malloc((ft_strlen(stash) + ft_strlen(buffer) + 1) * sizeof(char));
 	if (!joined)
 		return (free(stash), NULL);
-	i = 0;
-	j = 0;
-	while (stash[j] != '\0')
-		joined[i++] = stash[j++];
-	j = 0;
-	while (buffer[j] != '\0')
-		joined[i++] = buffer[j++];
-	joined[i] = '\0';
+	dst_i = 0;
+	src_i = 0;
+	while (stash[src_i] != '\0')
+		joined[dst_i++] = stash[src_i++];
+	src_i = 0;
+	while (buffer[src_i] != '\0')
+		joined[dst_i++] = buffer[src_i++];
+	joined[dst_i] = '\0';
 	return (free(stash), joined);
 }
 
