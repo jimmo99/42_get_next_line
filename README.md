@@ -4,47 +4,48 @@
 
 ## Description
 
-**get_next_line** is a C function that reads and returns a single line from a file descriptor (`fd`) each time it is called. The project introduces **static variables** in C, dynamic heap memory management (`malloc` / `free`), and low-level file I/O using the `read()` system call.
+**get_next_line** is a C function that reads and returns one line at a time from a file descriptor (`fd`). The goal of this project is to learn how **static variables** work in C, how to manage dynamic heap memory safely (`malloc` and `free`), and how to read data at a low level using the `read()` system call.
 
-When called repeatedly inside a loop, `get_next_line()` retrieves the entire content of a file or standard input (`stdin`) line by line until reaching End Of File (`EOF`). Every returned line ends with the newline character `\n`, except when the end of the file is reached and the file does not end with `\n`.
+Each call to `get_next_line()` returns the next line ending with `\n`, except when reaching the end of the file (`EOF`) if the file does not end with a newline. When there is nothing left to read or an error occurs, it returns `NULL`.
 
 ### Project structure
 
+```text
 .
 ├── README.md
-├── get_next_line.h        # Function prototypes, BUFFER_SIZE macro and required includes
-├── get_next_line.c        # Main logic: read loop, line extraction and stash update
-└── get_next_line_utils.c  # Helper string functions (ft_strlen, ft_strchr, ft_strjoin, ft_substr)
-
-
+├── get_next_line.h        # Prototypes, BUFFER_SIZE macro, and required headers
+├── get_next_line.c        # Core functions: read_to_stash, extract_line, update_stash, get_next_line
+└── get_next_line_utils.c  # Helper functions: ft_strlen, ft_strchr, ft_strjoin, ft_substr
+```
 ## Instructions
-
 ### Compilation
+Compile the source files together with a test main.c using cc and the flags -Wall -Wextra -Werror. You can choose the buffer size at compile time with -D BUFFER_SIZE=n (if omitted, it defaults to 42 in get_next_line.h):
 
-The project does not require a `Makefile` and is compiled directly with `cc` using `-Wall -Wextra -Werror`. You can specify the read buffer size at compile time using `-D BUFFER_SIZE=n` (if omitted, `BUFFER_SIZE` defaults to `42` as defined in `get_next_line.h`):
-
-```bash
+```Bash
 cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c main.c -o gnl
-./gnl
-To test edge cases (very small or very large reads), recompile with different buffer sizes:
-
-Bash
+To test edge cases during evaluation, recompile with different buffer sizes:
+```
+```Bash
 cc -Wall -Wextra -Werror -D BUFFER_SIZE=1 get_next_line.c get_next_line_utils.c main.c -o gnl
 cc -Wall -Wextra -Werror -D BUFFER_SIZE=9999 get_next_line.c get_next_line_utils.c main.c -o gnl
-Usage
-Include "get_next_line.h" in your source file, open a file descriptor with open(), and call get_next_line(fd) in a loop until it returns NULL. Remember to free() each returned line to prevent memory leaks:
+```
+## Usage & Evaluation Test Main
+Copy and paste this main.c during evaluation to test any file passed as an argument (for example, ./gnl README.md) or standard input (stdin) if run with no arguments:
 
-C
+```C
 #include <fcntl.h>
 #include <stdio.h>
 #include "get_next_line.h"
 
-int	main(void)
+int	main(int argc, char **argv)
 {
 	int		fd;
 	char	*line;
 
-	fd = open("test.txt", O_RDONLY);
+	if (argc == 2)
+		fd = open(argv[1], O_RDONLY);
+	else
+		fd = 0;
 	if (fd < 0)
 		return (1);
 	line = get_next_line(fd);
@@ -54,39 +55,43 @@ int	main(void)
 		free(line);
 		line = get_next_line(fd);
 	}
-	close(fd);
+	if (fd > 0)
+		close(fd);
 	return (0);
 }
-You can also test reading from standard input (stdin) by passing file descriptor 0 (get_next_line(0)).
+```
+Run it against the README.md itself or read from standard input (Ctrl + D to send EOF):
 
-Algorithm and data structure
-Overall approach
-Because read() reads fixed chunks of BUFFER_SIZE bytes rather than stopping at line breaks, a single call often reads past the \n into the next line. To preserve unread characters across function calls without using forbidden global variables, get_next_line() uses a single static char *stash pointer:
+```Bash
+./gnl README.md
+./gnl
+```
+## Algorithm and data structure
+### How the algorithm works
+Because read() reads fixed chunks of BUFFER_SIZE bytes rather than stopping at \n, one read often grabs characters belonging to the next line. To keep those leftover characters between calls without using forbidden global variables, get_next_line() uses a single static char *stash pointer and splits the work into four functions:
 
-Input validation: If fd < 0 or BUFFER_SIZE <= 0, return NULL immediately.
+Validation (get_next_line): Checks that fd >= 0 and BUFFER_SIZE > 0. If not, it returns NULL.
 
-Read into stash (read_to_stash): Allocate a heap buffer of BUFFER_SIZE + 1 bytes and loop read(fd, buffer, BUFFER_SIZE) until ft_strchr(stash, '\n') finds a newline or read() returns 0 (EOF). Each chunk is appended to stash via ft_strjoin(), which frees the previous stash block on every iteration to prevent leaks.
+Reading (read_to_stash): Allocates a temporary heap buffer of BUFFER_SIZE + 1 bytes and calls read() in a loop until ft_strchr(stash, '\n') finds a newline or read() returns 0 (EOF). Each chunk is appended to stash with ft_strjoin(), which automatically frees the old stash pointer to avoid memory leaks.
 
-Extract line (extract_line): Scan stash up to the first \n (included) or \0 and allocate the exact substring to return using ft_substr().
+Extracting (extract_line): Counts characters in stash up to the first \n (included) or \0 and allocates the exact line to return using ft_substr().
 
-Update stash (update_stash): Slice everything after the \n into a new heap string for the next call, free the old stash, and update the static pointer. If no \n remains (EOF), stash is freed and set to NULL.
+Updating (update_stash): Copies everything after the \n into a new heap string for the next call and frees the old stash. If no \n remains (EOF), stash is freed and set to NULL.
 
-Data structures
-No complex custom structures are used. The state relies solely on:
+## Data structures
+static char *stash: Stored in static memory (.bss segment, initialized to NULL by default) so its pointer persists across function calls while remaining private to get_next_line().
 
-static char *stash: Stored in the .bss data segment (automatically initialized to NULL) and pointing to a dynamically allocated null-terminated string on the heap.
+Heap-allocated buffer: Allocated with malloc() instead of a stack array so that extreme compile flags like -D BUFFER_SIZE=10000000 do not cause a stack overflow.
 
-Heap-allocated buffer: Allocated dynamically (malloc(BUFFER_SIZE + 1)) instead of on the stack so that extreme values like -D BUFFER_SIZE=10000000 do not cause a stack overflow.
+## Resources
+### References
+man 2 read – reading bytes from a file descriptor and handling EOF (0) and errors (-1).
 
-Resources
-References
-man 2 read – system call behaviour, return values (bytes_read, 0 on EOF, -1 on error).
+man 2 open / man 2 close – opening and closing file descriptors in test programs.
 
-man 2 open / man 2 close – file descriptor management for testing.
+man 3 malloc / man 3 free – dynamic heap memory allocation and cleanup.
 
-man 3 malloc / man 3 free – dynamic heap memory allocation and deallocation.
+42 Network Urduliz – Peer-to-peer learning and code reviews.
 
-42 Network Urduliz – Peer-to-peer learning.
-
-Use of AI
-In line with the project's AI guidelines, the core logic and implementation were developed by me through peer-to-peer learning. AI was used as a study aid to review edge cases, verify Norminette constraints, and structure this README.md. I have reviewed all parts of the project and can explain every line of code.
+## Use of AI
+In accordance with 42 AI guidelines, all C code and logic were developed by me through peer-to-peer learning. AI was used to review edge cases, check Norminette compliance, and format this README.md. I have reviewed the entire codebase and can explain every function and line during evaluation.
